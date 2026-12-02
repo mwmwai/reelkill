@@ -169,11 +169,12 @@
     }
   }
 
+  /* Off by default. Deliberately has no "first child of body" fallback: that
+     fallback blanks whole sites, which is worse than doing nothing. */
   function killFeed() {
     var el = document.querySelector("[data-testid='primaryColumn']") ||
-             document.querySelector("main") ||
-             document.body.firstElementChild;
-    hide(el);
+             document.querySelector("main");
+    if (el) hide(el);
   }
 
   function blockPage(msg) {
