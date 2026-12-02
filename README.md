@@ -21,7 +21,7 @@ not by a live-Instagram test** — see "Tested, and not tested" below.
 ## Tested, and not tested
 
 ```bat
-npm test            :: 20 shape/path checks + 7 browser fixture cases
+npm test            :: 26 shape/path checks + 7 browser fixture cases
 node test/live-probe.mjs https://www.tiktok.com/foryou   :: run against a real site
 node test/dom-probe.mjs <url>    :: dump what a site really contains
 ```
