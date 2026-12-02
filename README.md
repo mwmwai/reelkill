@@ -55,8 +55,11 @@ YouTube-desktop with a login page and blocks autoplay, so `<video>` rects read
 `ReelKill Extension/Resources/content.js`; when a group stops matching, rewrite it
 from what `dom-probe.mjs` reports.
 
-No `.ipa` has been produced from this repo yet as of this writing — see "Build"
-below.
+The `.ipa` produced by these builds has been verified locally: it contains
+`Payload/ReelKill.app` plus `PlugIns/ReelKill Extension.appex` with `content.js`,
+`manifest.json`, the popup and the compiled extension binary inside. The one
+local copy lives at `dist/ReelKill.ipa` (gitignored — re-download it from Actions
+any time).
 
 ## Build it from Windows
 
