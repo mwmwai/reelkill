@@ -1,11 +1,8 @@
-var DEFAULTS = { reels: true, stories: true, explore: true, feed: false, suggested: true, comments: false };
-var LABELS = {
-  reels: "Reels / Shorts",
-  stories: "Stories",
-  explore: "Explore / Discover",
-  feed: "Home feed",
-  suggested: "Suggested & up-next",
-  comments: "Comments"
+/* RK_DEFAULTS and RK_LABELS come from defaults.js, loaded first by popup.html. */
+var DEFAULTS = (typeof RK_DEFAULTS !== "undefined") ? RK_DEFAULTS : { reels: true, stories: true, explore: true, feed: false, suggested: true, comments: false };
+var LABELS = (typeof RK_LABELS !== "undefined") ? RK_LABELS : {
+  reels: "Reels / Shorts", stories: "Stories", explore: "Explore / Discover",
+  feed: "Home feed", suggested: "Suggested & up-next", comments: "Comments"
 };
 
 function store() {

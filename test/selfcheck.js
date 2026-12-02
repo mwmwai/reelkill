@@ -11,7 +11,7 @@ const ok = (m) => console.log("  ok   " + m);
 const bad = (m) => { fail++; console.log("  FAIL " + m); };
 
 // 1. every JS file must parse
-for (const f of ["content.js", "popup.js", "background.js"]) {
+for (const f of ["defaults.js", "content.js", "popup.js", "background.js"]) {
   try {
     execFileSync(process.execPath, ["--check", path.join(RES, f)], { stdio: "pipe" });
     ok("parses: " + f);
@@ -37,6 +37,25 @@ for (const f of refs) {
   if (fs.existsSync(path.join(RES, f))) ok("present: " + f);
   else bad("manifest references missing file: " + f);
 }
+
+// 4b. everything the popup loads must exist too (defaults.js is loaded manually)
+const popupHtml = fs.readFileSync(path.join(RES, man.browser_action.default_popup), "utf8");
+for (const m of popupHtml.matchAll(/(?:src|href)="([^"]+)"/g)) {
+  const f = m[1];
+  if (fs.existsSync(path.join(RES, f))) ok("popup loads: " + f);
+  else bad("popup references missing file: " + f);
+}
+
+// 4c. defaults.js must be shared, not duplicated: the three entry points read it
+const readsDefaults = (file, re) =>
+  new RegExp(re).test(fs.readFileSync(path.join(RES, file), "utf8"));
+if (readsDefaults("content.js", "RK_DEFAULTS") && readsDefaults("popup.js", "RK_DEFAULTS") && readsDefaults("background.js", "RK_DEFAULTS")) {
+  ok("defaults shared by content.js, popup.js, background.js");
+} else {
+  bad("one of content.js/popup.js/background.js no longer reads RK_DEFAULTS (duplicated defaults)");
+}
+if (fs.existsSync(path.join(RES, "defaults.js"))) ok("present: defaults.js");
+else bad("missing defaults.js");
 
 // 4. block-path rules: the pages that must be replaced wholesale
 const BLOCK_REELS = /^\/(reels|shorts|reel)\//;

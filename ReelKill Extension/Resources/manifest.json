@@ -20,13 +20,13 @@
         "*://*.reddit.com/*",
         "*://*.snapchat.com/*"
       ],
-      "js": ["content.js"],
+      "js": ["defaults.js", "content.js"],
       "run_at": "document_start",
       "all_frames": false
     }
   ],
   "background": {
-    "scripts": ["background.js"],
+    "scripts": ["defaults.js", "background.js"],
     "persistent": false
   },
   "browser_action": {

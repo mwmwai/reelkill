@@ -4,7 +4,7 @@
 
   var STYLE_ID = "reelkill-style";
   var FLAG = "data-rk-hidden";
-  var DEFAULTS = { reels: true, stories: true, explore: true, feed: false, suggested: true, comments: false };
+  var DEFAULTS = (typeof RK_DEFAULTS !== "undefined") ? RK_DEFAULTS : { reels: true, stories: true, explore: true, feed: false, suggested: true, comments: false };
 
   var SELECTORS = {
     reels: [
