@@ -4,17 +4,16 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Label("Safari only", systemImage: "safari")
-                    Text("ReelKill hides Reels, Shorts, Stories and Explore **inside Safari**. It can't reach inside the TikTok or Instagram apps — Apple gives no API for that.")
+                Section("Safari only") {
+                    Text("ReelKill hides Reels, Shorts, Stories and Explore **inside Safari**. It can't reach inside the TikTok or Instagram apps.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
 
                 Section("Turn it on") {
-                    step(1, "General", "Extensions", "ReelKill")
-                    step(2, "Allow it for All Websites")
-                    step(3, "Open instagram.com / tiktok.com / youtube.com in Safari")
+                    step(1, "Settings › **General** › **Extensions** › **ReelKill**")
+                    step(2, "Allow it for **All Websites**")
+                    step(3, "Open instagram.com in Safari")
                 }
 
                 Section("Configure") {
@@ -23,8 +22,8 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Section("Free-Apple-ID expiry") {
-                    Text("Side-loaded builds die after 7 days. Re-run Sideloadly to refresh. A paid $99/yr Apple Developer account removes this.")
+                Section("7-day expiry") {
+                    Text("Side-loaded builds die after 7 days. Re-run Sideloudly to refresh. A paid $99/yr Apple Developer account removes this.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -40,20 +39,15 @@ struct ContentView: View {
             .navigationTitle("ReelKill")
         }
     }
-
-    private func step(_ n: Int, _ s: String, _ t: String, _ f: String) -> some View {
-        HStack(alignment: .top) {
-            Text("\(n).")
-                .font(.body.monospacedDigit())
-                .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Settings \u{203A} **\(s)** \u{203A} **\(t)** \u{203A} **\(f)**")
-            }
-        }
-        .font(.callout)
-    }
 }
 
-#Preview {
-    ContentView()
+private func step(_ n: Int, _ text: String) -> some View {
+    HStack(alignment: .top) {
+        Text("\(n).")
+            .font(.body.monospacedDigit())
+            .foregroundStyle(.secondary)
+        Text(LocalizedStringKey(text))
+            .font(.callout)
+        Spacer(minLength: 0)
+    }
 }

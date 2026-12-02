@@ -15,9 +15,40 @@ Built with no Mac and no Apple Developer account.
 | Free Apple ID | Build expires after **7 days**, you re-sign with Sideloudly. |
 | Paid account (\$99/yr) | Build lasts 1 year, install via TestFlight. |
 
-Display-panel targeting is best-effort CSS. Sites change their markup; when a
-selector stops working, edit `SELECTORS` in
-`ReelKill Extension/Resources/content.js` and push.
+Display targeting is best-effort. **The blocker is covered by automated fixture tests,
+not by a live-Instagram test** — see "Tested, and not tested" below.
+
+## Tested, and not tested
+
+```bat
+npm test            :: 17 shape/path checks + 6 browser fixture cases
+node test/live-probe.mjs https://www.tiktok.com/foryou   :: run against a real site
+node test/dom-probe.mjs <url>    :: dump what a site really contains
+```
+
+What is actually verified green (`test/fixture-probe.mjs`, 6 cases):
+
+- Instagram home — Reels and Explore nav items hidden, **posts survive**
+- Instagram `/reels/` and `/explore/` — whole page replaced by a block page
+- TikTok feed — full-screen portrait cards **and their scroll container** hidden
+- YouTube watch page — the player **survives**, "up next" is hidden
+- An article with an embedded portrait clip — **does not collapse**
+
+Those last two exist because the sniffer genuinely got them wrong first: it fell
+back to hiding the `<video>` itself (nuking normal video watching), and it ate a
+whole article that merely embedded a vertical clip.
+
+What is measured but **not** guaranteed: real-site markup. `m.youtube.com` was
+measured live (its Shorts tab is `ytm-pivot-bar-item-renderer` with no `href` and
+no `aria-label`, which is why the blocker matches on visible text too). Instagram,
+X, Facebook and Reddit markup is **unmeasured** — headless Chromium walls off
+YouTube-desktop with a login page and blocks autoplay, so `<video>` rects read
+`0x0` and the measurement is worthless. Expect to tune `SELECTORS` in
+`ReelKill Extension/Resources/content.js`; when a group stops matching, rewrite it
+from what `dom-probe.mjs` reports.
+
+No `.ipa` has been produced from this repo yet as of this writing — see "Build"
+below.
 
 ## Build it from Windows
 
@@ -30,17 +61,24 @@ You need: `git`, a GitHub account, the iPad, a USB cable.
 
    ```bat
    cd C:\Users\mwmwa\Music\ReelKill
-   git init -b main
-   git add .
-   git commit -m "ReelKill v1"
    git remote add origin https://github.com/YOURNAME/reelkill.git
    git push -u origin main
    ```
 
-3. GitHub builds it on a Mac for you. Repo → **Actions** tab → wait ~5-10 min →
-   the `build-ipa` run → **Artifacts** → download `ReelKill-ipa` → unzip it.
+3. GitHub builds it on a Mac for you. Repo → **Actions** tab → `build-ipa` run →
+   **Artifacts** → download `ReelKill-ipa` → unzip it.
 
    Rebuild anytime with **Actions → build-ipa → Run workflow**.
+
+### Why the build may sit "queued" for a long time
+
+Free macOS arm64 runners for public repos are heavily contended. Real
+observations from this repo: two builds died after 15 minutes with
+*"The job was not acquired by Runner of type hosted even after multiple
+attempts"* — they never ran the compiler at all. So the workflow also retries
+itself every 30 minutes. That is free on a public repo and stops costing anything
+once you delete the workflow or make the repo private. Expect a build between
+10 minutes and a few hours depending on the queue.
 
 ## Install it on the iPad
 
@@ -48,8 +86,7 @@ You need: `git`, a GitHub account, the iPad, a USB cable.
 2. Plug the iPad in via USB. Trust the PC on the iPad.
 3. Sideloudly: drag `ReelKill.ipa` in, enter your Apple ID, click Start.
    - Use a **throwaway Apple ID**, not your main one. Sideloudly needs your
-     password to get a signing certificate; nothing is stored by them but it is
-     your account.
+     password to get a signing certificate.
    - Normal ID = 10 apps max, 7-day expiry.
 4. iPad → **Settings → General → VPN & Device Management** → trust your Apple ID.
 5. Enable it: **Settings → General → Extensions → ReelKill → Allow All Websites**.
@@ -73,11 +110,13 @@ provisioning profile to the workflow, or upload to TestFlight. Out of scope here
 
 ```
 project.yml                              XcodeGen spec — generates the .xcodeproj on the Mac
-ReelKill/                                SwiftUI shell app (the container users install)
+ReelKill/                                SwiftUI shell app (the container users install) + app icon
 ReelKill Extension/                      the Safari web extension
   Resources/manifest.json                match rules + permissions
-  Resources/content.js                   the actual blocker (SELECTORS lives here)
+  Resources/content.js                   the blocker: SELECTORS, label matching, video sniffer
   Resources/popup.html|css|js            the toggle popup
   Resources/background.js                installs default prefs
 .github/workflows/build-ipa.yml          cloud Mac build → unsigned .ipa
+test/                                    selfcheck.js, fixture-probe.mjs, and the site probes
+preview/                                 static mock of the UI (not the app)
 ```
