@@ -4,6 +4,21 @@ options:
   deploymentTarget:
     iOS: "16.0"
   createEmptyGroups: true
+  # XcodeGen's defaultFileTypes has no entry for js/html/css/json/png. Undeclared,
+  # they fall off the project entirely and the extension ships with an empty
+  # Resources folder -- an .ipa that installs but does nothing. Pin them to the
+  # resources phase (verified against Sources/ProjectSpec/FileType.swift).
+  fileTypes:
+    js:
+      buildPhase: resources
+    html:
+      buildPhase: resources
+    css:
+      buildPhase: resources
+    json:
+      buildPhase: resources
+    png:
+      buildPhase: resources
 
 settings:
   base:
