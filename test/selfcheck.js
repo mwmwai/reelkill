@@ -57,6 +57,20 @@ if (readsDefaults("content.js", "RK_DEFAULTS") && readsDefaults("popup.js", "RK_
 if (fs.existsSync(path.join(RES, "defaults.js"))) ok("present: defaults.js");
 else bad("missing defaults.js");
 
+// 5. the app icon catalogue must reference a file that exists, or Xcode errors
+const ICON_DIR = path.join(__dirname, "..", "ReelKill", "Assets.xcassets", "AppIcon.appiconset");
+try {
+  const cat = JSON.parse(fs.readFileSync(path.join(ICON_DIR, "Contents.json"), "utf8"));
+  const files = cat.images.map((i) => i.filename).filter(Boolean);
+  if (files.length === 0) bad("app icon catalogue declares no image");
+  else files.forEach((f) => {
+    if (fs.existsSync(path.join(ICON_DIR, f))) ok("app icon present: " + f);
+    else bad("app icon catalogue references missing file: " + f);
+  });
+} catch (e) {
+  bad("app icon Contents.json unreadable: " + e.message);
+}
+
 // 4. block-path rules: the pages that must be replaced wholesale
 const BLOCK_REELS = /^\/(reels|shorts|reel)\//;
 const BLOCK_EXPLORE = /^\/(explore|discover)\//;
