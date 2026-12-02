@@ -41,7 +41,7 @@ struct ContentView: View {
         }
     }
 
-    private func step(_ n: Int, _ s: String, _ t: String, _ f: String, _ l: String) -> some View {
+    private func step(_ n: Int, _ s: String, _ t: String, _ f: String) -> some View {
         HStack(alignment: .top) {
             Text("\(n).")
                 .font(.body.monospacedDigit())
