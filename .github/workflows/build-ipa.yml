@@ -52,8 +52,22 @@ jobs:
           zip -qry ReelKill.ipa Payload
           ls -lh ReelKill.ipa
 
+      - name: Verify the .ipa actually contains the blocker
+        run: |
+          APPEX=$(find Payload -name "*.appex" | head -1)
+          [ -n "$APPEX" ] || { echo "FATAL: no .appex in the .ipa -- the extension is missing"; exit 1; }
+          for f in manifest.json content.js popup.html popup.js background.js; do
+            [ -f "$APPEX/$f" ] || { echo "FATAL: $f missing from the extension bundle"; exit 1; }
+          done
+          # content.js is the whole product -- an 0-byte file is a silent failure
+          SIZE=$(wc -c < "$APPEX/content.js" | tr -d ' ')
+          [ "$SIZE" -gt 2000 ] || { echo "FATAL: content.js is only ${SIZE} bytes"; exit 1; }
+          echo "ipa structure ok: $(basename "$APPEX"), content.js ${SIZE} bytes"
+          unzip -l ReelKill.ipa | tail -5
+
       - uses: actions/upload-artifact@v4
         with:
           name: ReelKill-ipa
           path: ReelKill.ipa
           if-no-files-found: error
+          retention-days: 14
