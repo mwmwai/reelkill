@@ -62,6 +62,12 @@ jobs:
           # content.js is the whole product -- an 0-byte file is a silent failure
           SIZE=$(wc -c < "$APPEX/content.js" | tr -d ' ')
           [ "$SIZE" -gt 2000 ] || { echo "FATAL: content.js is only ${SIZE} bytes"; exit 1; }
+          # A real build had _locales/en/messages.json flattened to the bundle root,
+          # which kills every __MSG_ placeholder. We now ship literal strings; this
+          # keeps a placeholder from ever coming back unnoticed.
+          if grep -q '__MSG_' "$APPEX/manifest.json"; then
+            echo "FATAL: manifest.json still contains __MSG_ placeholders"; exit 1
+          fi
           echo "ipa structure ok: $(basename "$APPEX"), content.js ${SIZE} bytes"
           unzip -l ReelKill.ipa | tail -5
 

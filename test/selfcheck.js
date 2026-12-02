@@ -21,10 +21,19 @@ for (const f of ["defaults.js", "content.js", "popup.js", "background.js"]) {
 }
 
 // 2. json files must parse
-for (const f of ["manifest.json", "_locales/en/messages.json"]) {
+for (const f of ["manifest.json"]) {
   try { JSON.parse(fs.readFileSync(path.join(RES, f), "utf8")); ok("parses: " + f); }
   catch (e) { bad("bad json: " + f + " " + e.message); }
 }
+
+// 2b. A built .ipa was verified to have _locales/en/messages.json FLATTENED to the
+//     bundle root, which breaks every __MSG_ lookup. Literal strings have no such
+//     dependency, so assert we stay literal.
+const manForMsg = JSON.parse(fs.readFileSync(path.join(RES, "manifest.json"), "utf8"));
+const placeholders = JSON.stringify(manForMsg).match(/__MSG_[a-z_]+__/g) || [];
+if (placeholders.length === 0) ok("no __MSG_ placeholders (locale-independent)");
+else bad("manifest still uses __MSG_ placeholders: " + placeholders.join(", ") +
+  " -- _locales gets flattened by the Copy Bundle Resources phase and the lookup fails");
 
 // 3. every file the manifest points at must exist
 const man = JSON.parse(fs.readFileSync(path.join(RES, "manifest.json"), "utf8"));
