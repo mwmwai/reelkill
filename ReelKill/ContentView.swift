@@ -24,7 +24,7 @@ struct ContentView: View {
                 }
 
                 Section("Free-Apple-ID expiry") {
-                    Text("Side-loaded builds die after 7 days. Re-run Sideloadly to refresh. A paid \$99/yr Apple Developer account removes this.")
+                    Text("Side-loaded builds die after 7 days. Re-run Sideloadly to refresh. A paid $99/yr Apple Developer account removes this.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }

@@ -82,23 +82,41 @@
     el.style.setProperty("display", "none", "important");
   }
 
-  /* Hides a full-screen portrait video player (a reel/short) and climbs to the
-     container that fills the viewport. Landscape video (real movies, YouTube) is
-     never touched because the aspect ratio check below excludes it. */
+  /* The real workhorse. Measured live: tiktok.com/foryou serves ONE <video> whose
+     own rect is 0x0 (autoplay is blocked before a user gesture) inside a
+     920x1334 portrait card, which sits inside a scrolling feed. So the video's
+     own box tells us nothing — climb to the nearest ancestor that is itself
+     tall, roughly portrait and viewport-sized, then hide that plus its scroller.
+
+     Landscape video (real films, YouTube watch pages) survives the ratio gate.
+     The <= 3vh cap stops it eating a long article that merely embeds a clip. */
   function killImmersiveVideo() {
-    var vh = window.innerHeight;
-    if (!vh) return;
+    var vh = window.innerHeight, vw = window.innerWidth;
+    if (!vh || !vw) return;
     var vids = document.querySelectorAll("video");
     for (var i = 0; i < vids.length; i++) {
       var v = vids[i];
       if (v.getAttribute("data-rk-seen")) continue;
-      var r = v.getBoundingClientRect();
-      if (!r.width || !r.height) continue;
-      if (r.height < vh * 0.92 || r.height / r.width < 1.2) continue;
       v.setAttribute("data-rk-seen", "1");
-      var t = v.parentElement;
-      while (t && t !== document.body && t.getBoundingClientRect().height < vh * 0.98) t = t.parentElement;
-      hide(t || v);
+
+      var t = v.parentElement, card = null, guard = 0;
+      while (t && t !== document.body && guard++ < 40) {
+        var r = t.getBoundingClientRect();
+        if (r.height >= vh * 0.85 && r.height <= vh * 3 &&
+            r.height / Math.max(r.width, 1) >= 1.2 && r.width >= vw * 0.5) { card = t; break; }
+        t = t.parentElement;
+      }
+
+      var target = card || v;
+      hide(target);
+
+      /* starve whatever scrolls it, so the feed cannot re-fill the hole */
+      var s = target.parentElement, g2 = 0;
+      while (s && s !== document.body && g2++ < 40) {
+        var sr = s.getBoundingClientRect();
+        if (sr.height >= vh * 0.9 && getComputedStyle(s).overflowY !== "visible") { hide(s); break; }
+        s = s.parentElement;
+      }
     }
   }
 

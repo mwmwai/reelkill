@@ -45,7 +45,7 @@ for (const url of targets) {
   try {
     await page.addInitScript(script);
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
-    await page.waitForTimeout(4500);
+    await page.waitForTimeout(Number(process.env.RK_WAIT || 9000));
 
     report = await page.evaluate(() => {
       const out = { groups: {}, hidden: 0, blocked: false, title: document.title || "" };
