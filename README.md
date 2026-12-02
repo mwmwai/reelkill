@@ -21,22 +21,30 @@ not by a live-Instagram test** — see "Tested, and not tested" below.
 ## Tested, and not tested
 
 ```bat
-npm test            :: 17 shape/path checks + 6 browser fixture cases
+npm test            :: 20 shape/path checks + 7 browser fixture cases
 node test/live-probe.mjs https://www.tiktok.com/foryou   :: run against a real site
 node test/dom-probe.mjs <url>    :: dump what a site really contains
 ```
 
-What is actually verified green (`test/fixture-probe.mjs`, 6 cases):
+What is actually verified green (`test/fixture-probe.mjs`, 7 cases):
 
 - Instagram home — Reels and Explore nav items hidden, **posts survive**
 - Instagram `/reels/` and `/explore/` — whole page replaced by a block page
 - TikTok feed — full-screen portrait cards **and their scroll container** hidden
+- `m.youtube.com` — the Shorts tab hidden by **visible text** (its real markup has
+  no `href` and no `aria-label`), while Home and You survive
 - YouTube watch page — the player **survives**, "up next" is hidden
 - An article with an embedded portrait clip — **does not collapse**
 
-Those last two exist because the sniffer genuinely got them wrong first: it fell
+Two of those exist because the sniffer genuinely got them wrong first: it fell
 back to hiding the `<video>` itself (nuking normal video watching), and it ate a
 whole article that merely embedded a vertical clip.
+
+A third, worse one: `document.documentElement` is null at `document_start`, so a
+throw escaped the whole IIFE and left **no observer, no interval and no load
+listener** — the extension silently did nothing at all. Every fixture now asserts
+the IIFE completed, and that guard was verified by re-introducing the bug and
+watching the suite go red.
 
 What is measured but **not** guaranteed: real-site markup. `m.youtube.com` was
 measured live (its Shorts tab is `ytm-pivot-bar-item-renderer` with no `href` and

@@ -63,6 +63,24 @@ const PAGES = {
     .card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     </style></head><body>${VIDEO_CARD(1200)}</body></html>`,
 
+  /* m.youtube.com shape, measured live via test/dom-probe.mjs: the Shorts tab is
+     <ytm-pivot-bar-item-renderer>Shorts</ytm-pivot-bar-item-renderer> with NO href
+     and NO aria-label. CSS selectors cannot reach it; only text matching can. */
+  "youtube-m-shorts.html": `
+    <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+    <style>body{margin:0;background:#000;color:#fff}
+    .pivot{display:flex;justify-content:space-around}
+    ytm-pivot-bar-item-renderer{height:56px;line-height:56px;text-align:center;flex:1}
+    .feed{padding:16px;color:#aaa}
+    </style></head><body>
+    <div class="pivot">
+      <ytm-pivot-bar-item-renderer id="tab-home">Home</ytm-pivot-bar-item-renderer>
+      <ytm-pivot-bar-item-renderer id="tab-shorts">Shorts</ytm-pivot-bar-item-renderer>
+      <ytm-pivot-bar-item-renderer id="tab-you">You</ytm-pivot-bar-item-renderer>
+    </div>
+    <div class="feed" id="feed">regular videos must survive</div>
+    </body></html>`,
+
   /* youtube watch shape: a LANDSCAPE player. Must never be hidden. */
   "youtube-watch.html": `
     <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -116,6 +134,11 @@ const CASES = [
     expectVisible: [],
   },
   {
+    file: "/mobile", name: "m.youtube.com: Shorts tab hidden by text, Home and videos survive",
+    expectHidden: ["#tab-shorts"],
+    expectVisible: ["#tab-home", "#tab-you", "#feed"],
+  },
+  {
     file: "youtube-watch.html", name: "youtube watch: player survives, up-next hidden",
     expectHidden: ["#up-next"],
     expectVisible: ["#player-wrap", "#player-wrap video"],
@@ -135,6 +158,7 @@ const ROUTES = {
   "/reels/": "instagram.com-reels.html",
   "/explore/": "instagram.com-explore.html",
   "/foryou": "tiktok.com-foryou.html",
+  "/mobile": "youtube-m-shorts.html",
   "/watch": "youtube-watch.html",
   "/article": "article-embed.html",
 };
