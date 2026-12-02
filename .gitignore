@@ -5,3 +5,4 @@ Payload/
 DerivedData/
 xcuserdata/
 .DS_Store
+dist/
