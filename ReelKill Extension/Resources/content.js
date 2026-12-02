@@ -172,4 +172,11 @@
   if (typeof browser !== "undefined" && browser.storage && browser.storage.onChanged) {
     browser.storage.onChanged.addListener(run);
   }
+
+  /* exposed only so the live probe in test/live-probe.mjs can report which
+     selectors matched; harmless in production */
+  if (typeof window !== "undefined") {
+    window.__RK_SELECTORS = SELECTORS;
+    window.__RK_DEFAULTS = DEFAULTS;
+  }
 })();
