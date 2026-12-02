@@ -172,15 +172,37 @@ for (const c of CASES) {
     };
     const out = { blocked: document.documentElement.hasAttribute("rk-blocked") };
     for (const s of sel) {
+      /* "@@ran" sentinel: content.js sets window.__RK_SELECTORS on the LAST line
+         of its IIFE, so it only exists if the script ran to completion. A throw at
+         document_start (null documentElement) aborted the IIFE and left this
+         undefined on every page, including block pages -- which the stylesheet
+         probe above cannot see. */
+      if (s === "@@ran") { out[s] = typeof window.__RK_SELECTORS !== "undefined" ? "visible" : "missing"; continue; }
+      /* presence only for the stylesheet probe: <head> is display:none by UA
+         default, so the ancestor walk would always call it hidden */
+      if (s === "style#reelkill-style") { out[s] = document.querySelector(s) ? "visible" : "missing"; continue; }
       const el = document.querySelector(s);
       out[s] = !el ? "missing" : hidden(el) ? "hidden" : "visible";
     }
     return out;
-  }, [...(c.expectGone || []), ...c.expectHidden, ...c.expectVisible]);
+  }, [...(c.expectGone || []), ...c.expectHidden, ...c.expectVisible, "@@ran", "style#reelkill-style"]);
 
   const problems = [];
   if (c.expectBlocked && !got.blocked) problems.push("page was NOT replaced by the block page");
   if (!c.expectBlocked && got.blocked) problems.push("page was WRONGLY replaced by the block page");
+  /* Regression guard for a fatal bug: a throw at document_start escaped the IIFE
+     and left no style tag at all, so the extension silently did nothing. */
+  /* Regression guard for a fatal bug: a throw at document_start escaped the IIFE
+     and left no style tag at all, so the extension silently did nothing. */
+  if (!c.expectBlocked && got["@@ran"] !== "visible") {
+    problems.push("extension IIFE never completed (no __RK_SELECTORS)");
+  }
+  if (!c.expectBlocked && got["style#reelkill-style"] !== "visible") {
+    problems.push("extension never ran (no injected stylesheet)");
+  }
+  if (c.expectBlocked && got["@@ran"] !== "visible") {
+    problems.push("extension IIFE never completed on the blocked page");
+  }
   for (const s of c.expectGone || []) if (got[s] !== "missing") problems.push("block page left content behind: " + s + " (" + got[s] + ")");
   for (const s of c.expectHidden) if (got[s] !== "hidden") problems.push("NOT hidden: " + s + " (" + got[s] + ")");
   for (const s of c.expectVisible) if (got[s] !== "visible") problems.push("WRONGLY hidden: " + s + " (" + got[s] + ")");
