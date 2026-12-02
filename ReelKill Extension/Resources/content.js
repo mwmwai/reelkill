@@ -97,6 +97,11 @@
     for (var i = 0; i < vids.length; i++) {
       var v = vids[i];
 
+      /* cheap fast path: skip anything already inside a killed subtree, so a
+         long feed does not cost 40 getBoundingClientRect calls per video every
+         couple of seconds */
+      if (v.closest("[data-rk-seen]")) continue;
+
       var t = v.parentElement, card = null, guard = 0;
       while (t && t !== document.body && guard++ < 40) {
         var r = t.getBoundingClientRect();
@@ -177,16 +182,23 @@
     if (el) hide(el);
   }
 
+  /* Sets the "done" flag only AFTER it has actually replaced the body. Setting it
+     first is a trap: at document_start document.body does not exist yet, so the
+     first call flags, wipes nothing, and every later call bails out -- leaving the
+     Reels page fully playable. Caught by test/fixture-probe.mjs's block-page cases. */
+  /* Null-safe: at document_start there may be no documentElement or body yet.
+     Returning without flagging lets a later run() retry -- flagging first would
+     permanently suppress the block. */
   function blockPage(msg) {
-    if (document.documentElement.hasAttribute("rk-blocked")) return;
-    document.documentElement.setAttribute("rk-blocked", "");
-    if (document.body) {
-      document.body.innerHTML = "<div id='rk-blocked' style='font:500 17px -apple-system,system-ui,sans-serif;" +
-        "display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;" +
-        "text-align:center;background:#111;color:#eee'>" +
-        "<div><div style='font-size:40px'>⛔️</div><p style='margin:12px 0 0'>" + msg + "</p>" +
-        "<p style='margin:8px 0 0;color:#888'>ReelKill</p></div></div>";
-    }
+    var root = document.documentElement;
+    if (!root || !document.body) return;
+    if (root.hasAttribute("rk-blocked")) return;
+    root.setAttribute("rk-blocked", "");
+    document.body.innerHTML = "<div id='rk-blocked' style='font:500 17px -apple-system,system-ui,sans-serif;" +
+      "display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;" +
+      "text-align:center;background:#111;color:#eee'>" +
+      "<div><div style='font-size:40px'>⛔️</div><p style='margin:12px 0 0'>" + msg + "</p>" +
+      "<p style='margin:8px 0 0;color:#888'>ReelKill</p></div></div>";
   }
 
   /* ---------- apply ---------- */
@@ -217,19 +229,12 @@
 
   /* ---------- run ---------- */
 
-  function run() {
-    window.__RK_RUNS = (window.__RK_RUNS || 0) + 1;
-    try {
-      getCfg(apply);
-    } catch (e) {
-      window.__RK_ERR = String(e);
-    }
-  }
+  function run() { getCfg(apply); }
 
-  run();
-  document.addEventListener("DOMContentLoaded", run);
-  window.addEventListener("load", run);
-
+  /* Register recovery hooks BEFORE the first run(). If that first synchronous run
+     throws -- documentElement/body can legitimately be null at document_start --
+     the exception used to escape the IIFE and leave no observer, no interval and
+     no load listener, so the extension did nothing at all on that page. */
   var queued = false;
   var obs = new MutationObserver(function () {
     if (queued) return;
@@ -241,13 +246,26 @@
       });
     });
   });
-  obs.observe(document.documentElement, { childList: true, subtree: true });
 
-  setInterval(run, 2000);
+  function watch() {
+    if (document.documentElement) obs.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  document.addEventListener("DOMContentLoaded", run);
+  document.addEventListener("DOMContentLoaded", watch);
+  window.addEventListener("load", run);
+
+  /* the observer carries the responsiveness; this is only a safety net for sites
+     that rebuild without childList mutations, so it does not need to be tight */
+  setInterval(run, 4000);
+
+  watch();
 
   if (typeof browser !== "undefined" && browser.storage && browser.storage.onChanged) {
     browser.storage.onChanged.addListener(run);
   }
+
+  run();
 
   /* exposed only so the live probe in test/live-probe.mjs can report which
      selectors matched; harmless in production */
