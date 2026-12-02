@@ -1,0 +1,47 @@
+name: build-ipa
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned .app
+        run: |
+          xcodebuild \
+            -project ReelKill.xcodeproj \
+            -scheme ReelKill \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" ENABLE_BITCODE=NO \
+            -quiet build > build.log 2>&1 || (tail -60 build.log; exit 1)
+          ls build/Build/Products/Release-iphoneos
+
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -R "build/Build/Products/Release-iphoneos/ReelKill.app" Payload/
+          find Payload -name "*.appex" -maxdepth 4 -exec codesign --force --sign - {} \;
+          codesign --force --sign - Payload/ReelKill.app
+          zip -qry ReelKill.ipa Payload
+          ls -lh ReelKill.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReelKill-ipa
+          path: ReelKill.ipa
+          if-no-files-found: error
