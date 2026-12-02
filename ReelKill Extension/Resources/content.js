@@ -96,8 +96,6 @@
     var vids = document.querySelectorAll("video");
     for (var i = 0; i < vids.length; i++) {
       var v = vids[i];
-      if (v.getAttribute("data-rk-seen")) continue;
-      v.setAttribute("data-rk-seen", "1");
 
       var t = v.parentElement, card = null, guard = 0;
       while (t && t !== document.body && guard++ < 40) {
@@ -107,15 +105,66 @@
         t = t.parentElement;
       }
 
-      var target = card || v;
-      hide(target);
+      /* No card means this is a bare player (a YouTube watch page, an embed).
+         Hiding it would break normal video watching, so stop here. Verified by
+         test/fixture-probe.mjs "youtube watch: player survives". */
+      if (!card) continue;
+
+      /* shortcut: a portrait clip inside prose is an article, not a feed card.
+         Instagram/YouTube/TikTok feed cards live outside <article>. Upgrade path
+         if a real feed starts nesting in <article>: drop this and key on the
+         nearest scrollable feed instead. */
+      if (card.closest("article")) continue;
+
+      /* Mark the target, never the <video>: React tears down and rebuilds video
+         nodes as you scroll, so a marker on the video is skipped forever by every
+         fresh one. Verified live on tiktok.com/foryou. */
+      if (card.getAttribute("data-rk-seen")) continue;
+      card.setAttribute("data-rk-seen", "1");
+      hide(card);
 
       /* starve whatever scrolls it, so the feed cannot re-fill the hole */
-      var s = target.parentElement, g2 = 0;
+      var s = card.parentElement, g2 = 0;
       while (s && s !== document.body && g2++ < 40) {
+        if (s.getAttribute("data-rk-seen")) break;
         var sr = s.getBoundingClientRect();
-        if (sr.height >= vh * 0.9 && getComputedStyle(s).overflowY !== "visible") { hide(s); break; }
+        if (sr.height >= vh * 0.9 && getComputedStyle(s).overflowY !== "visible") {
+          s.setAttribute("data-rk-seen", "1");
+          hide(s);
+          break;
+        }
         s = s.parentElement;
+      }
+    }
+  }
+
+  /* CSS selectors cannot match on text, and the live markup proves why they must:
+     m.youtube.com renders its Shorts tab as <ytm-pivot-bar-item-renderer>Shorts
+     with no href and no aria-label, and Instagram's reels band is a plain div.
+     So kill by visible text on nav-shaped elements. */
+  var LABELS = {
+    reels: ["Reels", "Reel", "Shorts", "Short"],
+    stories: ["Stories"],
+    explore: ["Explore", "Discover"]
+  };
+  var LABEL_ELS = "nav a, [role='tab'], [role='menuitem'], [role='button'], ytm-pivot-bar-item-renderer";
+
+  function killLabels(cfg) {
+    if (!cfg.reels && !cfg.stories && !cfg.explore) return;
+    var els = document.querySelectorAll(LABEL_ELS);
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.getAttribute("data-rk-seen")) continue;
+      var txt = (el.innerText || "").trim();
+      if (!txt || txt.length > 12) continue;
+      if (el.getBoundingClientRect().height > 140) continue;
+      for (var k in LABELS) {
+        if (!cfg[k]) continue;
+        if (LABELS[k].indexOf(txt) !== -1) {
+          el.setAttribute("data-rk-seen", "1");
+          hide(el);
+          break;
+        }
       }
     }
   }
@@ -162,11 +211,19 @@
 
     if (cfg.feed) killFeed();
     if (cfg.reels) killImmersiveVideo();
+    killLabels(cfg);
   }
 
   /* ---------- run ---------- */
 
-  function run() { getCfg(apply); }
+  function run() {
+    window.__RK_RUNS = (window.__RK_RUNS || 0) + 1;
+    try {
+      getCfg(apply);
+    } catch (e) {
+      window.__RK_ERR = String(e);
+    }
+  }
 
   run();
   document.addEventListener("DOMContentLoaded", run);
